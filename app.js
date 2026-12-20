@@ -47,15 +47,18 @@ async function addTournament() {
   }
 
   try {
-    await db.collection("tournaments").add({
+        await db.collection("tournaments").add({
       title,
       game,
       entryFee,
       prizePool,
+      fee: entryFee,    // User app ke liye
+      prize: prizePool, // User app ke liye
       time,
       slots,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
+    
     alert("Tournament Live ho gaya!");
     document.getElementById("t-title").value = "";
     document.getElementById("t-entry").value = "";
