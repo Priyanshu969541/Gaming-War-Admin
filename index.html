@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gaming War - Admin Panel</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="topbar">
+    <h1>🛡️ GAMING WAR <span>ADMIN</span></h1>
+    <button id="btn-logout" class="btn-small" onclick="adminLogout()" style="display:none;">Logout</button>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. Admin Login Box -->
+    <section id="admin-login-section" class="card">
+      <h2>Admin Login</h2>
+      <p class="muted">Tournament manage karne ke liye password daalein.</p>
+      <input type="password" id="admin-password" placeholder="🔒 Admin Password" />
+      <button class="btn-primary" onclick="checkAdminLogin()">Unlock Panel ⚡</button>
+    </section>
+
+    <!-- 2. Admin Dashboard -->
+    <section id="admin-dashboard" style="display:none;">
+
+      <!-- Add New Tournament -->
+      <div class="card">
+        <h3>➕ Add New Tournament</h3>
+        <input type="text" id="t-title" placeholder="Tournament Title (e.g. BGMI All Star Cup)" />
+        <select id="t-game">
+          <option value="BGMI">BGMI</option>
+          <option value="Free Fire">Free Fire</option>
+          <option value="Minecraft">Minecraft</option>
+          <option value="Clash of Clans">Clash of Clans</option>
+        </select>
+        <div class="row">
+          <input type="number" id="t-entry" placeholder="Entry Fee (₹)" />
+          <input type="number" id="t-prize" placeholder="Prize Pool (₹)" />
+        </div>
+        <input type="text" id="t-time" placeholder="Date & Time (e.g. 25 Dec 2026 • 7:00 PM)" />
+        <input type="number" id="t-slots" placeholder="Max Players (e.g. 100)" />
+        <button class="btn-primary" onclick="addTournament()">Publish Tournament 🚀</button>
+      </div>
+
+      <!-- Live Tournaments List -->
+      <div class="card">
+        <h3>🏆 Live Tournaments</h3>
+        <div id="admin-tournaments-list" class="list">
+          <p class="muted">Loading tournaments...</p>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Firebase SDK (Compat v9) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
