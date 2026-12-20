@@ -1,0 +1,101 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+body {
+  background: #090314;
+  color: #ffffff;
+  min-height: 100vh;
+  padding-bottom: 40px;
+}
+
+.topbar {
+  background: rgba(18, 8, 34, 0.95);
+  border-bottom: 1.5px solid #9333ea;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+}
+
+.topbar h1 { font-size: 1.15rem; font-weight: 900; font-style: italic; }
+.topbar h1 span { color: #d946ef; }
+
+.container {
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.card {
+  background: rgba(20, 9, 38, 0.92);
+  border: 1.5px solid #9333ea;
+  box-shadow: 0 0 20px rgba(147, 51, 234, 0.25);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.card h2, .card h3 { margin-bottom: 10px; }
+.muted { color: #cbd5e1; font-size: 0.85rem; margin-bottom: 12px; }
+
+input, select {
+  width: 100%;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: #0d051c;
+  border: 1.5px solid #7e22ce;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 0.92rem;
+  outline: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(90deg, #7e22ce, #c026d3);
+  border: none;
+  border-radius: 12px;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.btn-small {
+  background: #dc2626;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+
+.t-item {
+  background: rgba(10, 4, 22, 0.85);
+  border: 1px solid rgba(168, 85, 247, 0.5);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.t-item h4 { font-size: 0.95rem; color: #f5d0fe; }
+.t-item p { font-size: 0.78rem; color: #cbd5e1; margin-top: 3px; }
