@@ -18,7 +18,7 @@
     <!-- 1. Admin Login Box -->
     <section id="admin-login-section" class="card">
       <h2>Admin Login</h2>
-      <p class="muted">Tournament manage karne ke liye password daalein.</p>
+      <p class="muted">Admin Panel kholne ke liye password daalein.</p>
       <input type="password" id="admin-password" placeholder="🔒 Admin Password" />
       <button class="btn-primary" onclick="checkAdminLogin()">Unlock Panel ⚡</button>
     </section>
@@ -26,31 +26,91 @@
     <!-- 2. Admin Dashboard -->
     <section id="admin-dashboard" style="display:none;">
 
-      <!-- Add New Tournament -->
-      <div class="card">
-        <h3>➕ Add New Tournament</h3>
-        <input type="text" id="t-title" placeholder="Tournament Title (e.g. BGMI All Star Cup)" />
-        <select id="t-game">
-          <option value="BGMI">BGMI</option>
-          <option value="Free Fire">Free Fire</option>
-          <option value="Minecraft">Minecraft</option>
-          <option value="Clash of Clans">Clash of Clans</option>
-        </select>
-        <div class="row">
-          <input type="number" id="t-entry" placeholder="Entry Fee (₹)" />
-          <input type="number" id="t-prize" placeholder="Prize Pool (₹)" />
-        </div>
-        <input type="text" id="t-time" placeholder="Date & Time (e.g. 25 Dec 2026 • 7:00 PM)" />
-        <input type="number" id="t-slots" placeholder="Max Players (e.g. 100)" />
-        <button class="btn-primary" onclick="addTournament()">Publish Tournament 🚀</button>
+      <!-- Navigation Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tournaments', this)">🏆 Matches</button>
+        <button class="tab-btn" onclick="switchTab('users', this)">👥 Users</button>
+        <button class="tab-btn" onclick="switchTab('settings', this)">🖼️ Settings</button>
       </div>
 
-      <!-- Live Tournaments List -->
-      <div class="card">
-        <h3>🏆 Live Tournaments</h3>
-        <div id="admin-tournaments-list" class="list">
-          <p class="muted">Loading tournaments...</p>
+      <!-- TAB 1: TOURNAMENTS -->
+      <div id="tab-tournaments" class="tab-content">
+        <div class="card">
+          <h3>➕ Add New Tournament</h3>
+          <input type="text" id="t-title" placeholder="Tournament Title (e.g. BGMI All Star Cup)" />
+          <select id="t-game">
+            <option value="BGMI">BGMI</option>
+            <option value="Free Fire">Free Fire</option>
+            <option value="Minecraft">Minecraft</option>
+            <option value="Clash of Clans">Clash of Clans</option>
+          </select>
+          <div class="row">
+            <input type="number" id="t-entry" placeholder="Entry Fee (₹)" />
+            <input type="number" id="t-prize" placeholder="Prize Pool (₹)" />
+          </div>
+          <input type="text" id="t-time" placeholder="Date & Time (e.g. 25 Dec 2026 • 7:00 PM)" />
+          <input type="number" id="t-slots" placeholder="Max Players (e.g. 100)" />
+          <button class="btn-primary" onclick="addTournament()">Publish Tournament 🚀</button>
         </div>
+
+        <div class="card">
+          <h3>🏆 Live Tournaments</h3>
+          <div id="admin-tournaments-list" class="list">
+            <p class="muted">Loading tournaments...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: USERS & WALLET -->
+      <div id="tab-users" class="tab-content" style="display:none;">
+        <div class="card">
+          <h3>👥 Registered Users & Wallet</h3>
+          <div id="admin-users-list" class="list">
+            <p class="muted">Loading users...</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>💸 Recent Transactions</h3>
+          <div id="admin-transactions-list" class="list">
+            <p class="muted">Loading transactions...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: APP SETTINGS (LOGO, BANNER, LOGIN BG) -->
+      <div id="tab-settings" class="tab-content" style="display:none;">
+
+        <!-- Logo Upload -->
+        <div class="card">
+          <h3>🛡️ App Logo Upload</h3>
+          <p class="muted">Seedhe gallery se Logo chunein ya image URL paste karein.</p>
+          <input type="file" id="logo-file" accept="image/*" onchange="previewImage(this, 'logo-url', 'logo-preview')" />
+          <input type="text" id="logo-url" placeholder="Ya Logo Image URL yahan paste karein" />
+          <img id="logo-preview" src="" alt="Logo Preview" style="display:none; width:80px; height:80px; object-fit:cover; border-radius:12px; margin-bottom:10px; border:1px solid #9333ea;" />
+          <button class="btn-primary" onclick="saveSetting('logoUrl', 'logo-url', 'Logo')">Save Logo 💾</button>
+        </div>
+
+        <!-- Banner Upload -->
+        <div class="card">
+          <h3>🖼️ Home Banner Upload</h3>
+          <p class="muted">User App ke main banner ke liye photo chunein ya URL paste karein.</p>
+          <input type="file" id="banner-file" accept="image/*" onchange="previewImage(this, 'banner-url', 'banner-preview')" />
+          <input type="text" id="banner-url" placeholder="Ya Banner Image URL yahan paste karein" />
+          <img id="banner-preview" src="" alt="Banner Preview" style="display:none; width:100%; height:130px; object-fit:cover; border-radius:12px; margin-bottom:10px; border:1px solid #9333ea;" />
+          <button class="btn-primary" onclick="saveSetting('bannerUrl', 'banner-url', 'Banner')">Save Banner 💾</button>
+        </div>
+
+        <!-- Login Background Upload -->
+        <div class="card">
+          <h3>🌄 Login Background Image</h3>
+          <p class="muted">Login screen ke liye photo chunein ya URL paste karein.</p>
+          <input type="file" id="login-bg-file" accept="image/*" onchange="previewImage(this, 'login-bg-url', 'login-bg-preview')" />
+          <input type="text" id="login-bg-url" placeholder="https://example.com/image.jpg" />
+          <img id="login-bg-preview" src="" alt="BG Preview" style="display:none; width:100%; height:130px; object-fit:cover; border-radius:12px; margin-bottom:10px; border:1px solid #9333ea;" />
+          <button class="btn-primary" onclick="saveSetting('loginBgUrl', 'login-bg-url', 'Login Background')">Save Background 💾</button>
+        </div>
+
       </div>
 
     </section>
@@ -63,4 +123,3 @@
   <script src="app.js"></script>
 </body>
 </html>
-
