@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gaming War - Admin Panel</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
 
@@ -48,8 +48,15 @@
             <input type="number" id="t-entry" placeholder="Entry Fee (₹)" />
             <input type="number" id="t-prize" placeholder="Prize Pool (₹)" />
           </div>
+          <div class="row">
+            <input type="number" id="t-per-kill" placeholder="Per Kill (₹)" />
+            <input type="number" id="t-slots" placeholder="Max Slots (e.g. 100)" />
+          </div>
           <input type="text" id="t-time" placeholder="Date & Time (e.g. 25 Dec 2026 • 7:00 PM)" />
-          <input type="number" id="t-slots" placeholder="Max Players (e.g. 100)" />
+          <div class="row">
+            <input type="text" id="t-room-id" placeholder="Room ID (Optional)" />
+            <input type="text" id="t-room-pass" placeholder="Password (Optional)" />
+          </div>
           <button class="btn-primary" onclick="addTournament()">Publish Tournament 🚀</button>
         </div>
 
@@ -78,10 +85,8 @@
         </div>
       </div>
 
-      <!-- TAB 3: APP SETTINGS (LOGO, BANNER, LOGIN BG) -->
+      <!-- TAB 3: APP SETTINGS -->
       <div id="tab-settings" class="tab-content" style="display:none;">
-
-        <!-- Logo Upload -->
         <div class="card">
           <h3>🛡️ App Logo Upload</h3>
           <p class="muted">Seedhe gallery se Logo chunein ya image URL paste karein.</p>
@@ -91,7 +96,6 @@
           <button class="btn-primary" onclick="saveSetting('logoUrl', 'logo-url', 'Logo')">Save Logo 💾</button>
         </div>
 
-        <!-- Banner Upload -->
         <div class="card">
           <h3>🖼️ Home Banner Upload</h3>
           <p class="muted">User App ke main banner ke liye photo chunein ya URL paste karein.</p>
@@ -101,7 +105,6 @@
           <button class="btn-primary" onclick="saveSetting('bannerUrl', 'banner-url', 'Banner')">Save Banner 💾</button>
         </div>
 
-        <!-- Login Background Upload -->
         <div class="card">
           <h3>🌄 Login Background Image</h3>
           <p class="muted">Login screen ke liye photo chunein ya URL paste karein.</p>
@@ -111,15 +114,58 @@
           <button class="btn-primary" onclick="saveSetting('loginBgUrl', 'login-bg-url', 'Login Background')">Save Background 💾</button>
         </div>
 
+        <!-- Default 4 Game Cards Images -->
+        <div class="card">
+          <h3>🎮 Game Cards Images</h3>
+          <p class="muted">User app ke 4 game cards ki photo yahan se badlein.</p>
+
+          <label style="font-size:0.85rem; color:#e9d5ff;">BGMI Card</label>
+          <input type="file" accept="image/*" onchange="previewImage(this, 'card-bgmi-url', 'card-bgmi-preview')" />
+          <input type="text" id="card-bgmi-url" placeholder="BGMI Image URL" />
+          <img id="card-bgmi-preview" src="" alt="BGMI" style="display:none; width:80px; height:80px; object-fit:cover; border-radius:10px; margin-bottom:8px; border:1px solid #9333ea;" />
+          <button class="btn-primary" style="margin-bottom:14px;" onclick="saveSetting('bgmiCardUrl', 'card-bgmi-url', 'BGMI Card')">Save BGMI Card 💾</button>
+
+          <label style="font-size:0.85rem; color:#e9d5ff;">Free Fire Card</label>
+          <input type="file" accept="image/*" onchange="previewImage(this, 'card-ff-url', 'card-ff-preview')" />
+          <input type="text" id="card-ff-url" placeholder="Free Fire Image URL" />
+          <img id="card-ff-preview" src="" alt="Free Fire" style="display:none; width:80px; height:80px; object-fit:cover; border-radius:10px; margin-bottom:8px; border:1px solid #9333ea;" />
+          <button class="btn-primary" style="margin-bottom:14px;" onclick="saveSetting('ffCardUrl', 'card-ff-url', 'Free Fire Card')">Save Free Fire Card 💾</button>
+
+          <label style="font-size:0.85rem; color:#e9d5ff;">Minecraft Card</label>
+          <input type="file" accept="image/*" onchange="previewImage(this, 'card-mc-url', 'card-mc-preview')" />
+          <input type="text" id="card-mc-url" placeholder="Minecraft Image URL" />
+          <img id="card-mc-preview" src="" alt="Minecraft" style="display:none; width:80px; height:80px; object-fit:cover; border-radius:10px; margin-bottom:8px; border:1px solid #9333ea;" />
+          <button class="btn-primary" style="margin-bottom:14px;" onclick="saveSetting('mcCardUrl', 'card-mc-url', 'Minecraft Card')">Save Minecraft Card 💾</button>
+
+          <label style="font-size:0.85rem; color:#e9d5ff;">Clash of Clans Card</label>
+          <input type="file" accept="image/*" onchange="previewImage(this, 'card-coc-url', 'card-coc-preview')" />
+          <input type="text" id="card-coc-url" placeholder="Clash of Clans Image URL" />
+          <img id="card-coc-preview" src="" alt="COC" style="display:none; width:80px; height:80px; object-fit:cover; border-radius:10px; margin-bottom:8px; border:1px solid #9333ea;" />
+          <button class="btn-primary" onclick="saveSetting('cocCardUrl', 'card-coc-url', 'Clash of Clans Card')">Save COC Card 💾</button>
+        </div>
+
+        <!-- Dynamic Games Manager -->
+        <div class="card">
+          <h3>➕ Manage Games (Add / Delete)</h3>
+          <p class="muted">Naya game add karein — yeh User App aur Tournament dropdown dono mein dikhega.</p>
+          <input type="text" id="new-game-name" placeholder="Game Name (e.g. COD Mobile)" />
+          <input type="file" id="new-game-file" accept="image/*" onchange="previewImage(this, 'new-game-url', 'new-game-preview')" />
+          <input type="text" id="new-game-url" placeholder="Game Card Image URL" />
+          <img id="new-game-preview" src="" alt="Preview" style="display:none; width:80px; height:80px; object-fit:cover; border-radius:10px; margin-bottom:8px; border:1px solid #9333ea;" />
+          <button class="btn-primary" onclick="addNewGame()">+ Add Game 🚀</button>
+
+          <div id="admin-games-list" class="list" style="margin-top:14px;">
+            <p class="muted">Loading games...</p>
+          </div>
+        </div>
       </div>
 
     </section>
 
   </main>
 
-  <!-- Firebase SDK (Compat v9) -->
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
