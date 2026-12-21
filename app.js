@@ -44,7 +44,7 @@ function switchTab(tabName, btn) {
 }
 
 // ==========================================
-// 1. TOURNAMENTS (PER KILL, ROOM ID/PASS, JOINED COUNT & PLAYERS)
+// 1. TOURNAMENTS (PER KILL, ROOM ID/PASS, JOINED COUNT, END & RESULTS)
 // ==========================================
 async function addTournament() {
   const title = document.getElementById("t-title").value.trim();
@@ -74,6 +74,7 @@ async function addTournament() {
       time,
       slots,
       joinedCount: 0,
+      status: "upcoming",
       roomId,
       roomPassword,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -108,13 +109,14 @@ function loadAdminTournaments() {
         const prize = t.prize ?? t.prizePool ?? 0;
         const perKill = t.perKill ?? 0;
         const joinedCount = t.joinedCount || 0;
+        const status = t.status || "upcoming";
         const div = document.createElement("div");
         div.className = "t-item";
         div.style.flexDirection = "column";
         div.style.alignItems = "flex-start";
         div.innerHTML = `
           <div>
-            <h4>${t.title} (${t.game})</h4>
+            <h4>${t.title} (${t.game}) ${status === "ended" ? '<span style="color:#f87171;">[ENDED]</span>' : ''}</h4>
             <p>📅 ${t.time}</p>
             <p>💰 Entry: ₹${fee} • 🏆 Prize: ₹${prize} • 🔫 Kill: ₹${perKill} • 👥 <strong style="color:#4ade80;">${joinedCount}/${t.slots} Joined</strong></p>
             <p>🔑 Room: <strong>${t.roomId || "Not set"}</strong> • Pass: <strong>${t.roomPassword || "Not set"}</strong></p>
@@ -122,6 +124,8 @@ function loadAdminTournaments() {
           <div class="actions" style="margin-top:8px; flex-wrap:wrap; gap:6px;">
             <button class="btn-green" onclick="updateRoomDetails('${doc.id}', '${t.roomId || ""}', '${t.roomPassword || ""}')">Room ID/Pass</button>
             <button class="btn-green" style="background:#7e22ce;" onclick="viewJoinedPlayers('${doc.id}')">Players (${joinedCount}) 👥</button>
+            <button class="btn-green" style="background:#ca8a04;" onclick="endTournament('${doc.id}', '${status}')">${status === "ended" ? "Re-Open" : "End Match"}</button>
+            <button class="btn-green" style="background:#0284c7;" onclick="setMatchResults('${doc.id}', ${perKill})">Results 🏆</button>
             <button class="btn-small" onclick="deleteTournament('${doc.id}')">Delete</button>
           </div>
         `;
@@ -166,6 +170,52 @@ async function viewJoinedPlayers(tournamentId) {
       i++;
     });
     alert(text);
+  } catch (err) {
+    alert("Error: " + err.message);
+  }
+}
+
+async function endTournament(id, currentStatus) {
+  const newStatus = currentStatus === "ended" ? "upcoming" : "ended";
+  if (!confirm("Kya is match ka status '" + newStatus.toUpperCase() + "' karna hai?")) return;
+
+  try {
+    await db.collection("tournaments").doc(id).update({ status: newStatus });
+    alert("Match status update ho gaya: " + newStatus.toUpperCase() + " ✅");
+  } catch (err) {
+    alert("Error: " + err.message);
+  }
+}
+
+async function setMatchResults(tournamentId, perKill) {
+  try {
+    const snap = await db.collection("registrations")
+      .where("tournamentId", "==", tournamentId)
+      .get();
+
+    if (snap.empty) {
+      alert("Is match mein koi player joined nahi hai.");
+      return;
+    }
+
+    for (const doc of snap.docs) {
+      const r = doc.data();
+      const playerLabel = r.gameId || r.email || "Player";
+      const killInput = prompt(playerLabel + " ke kitne KILLS hue? (Cancel to skip)", r.kills || 0);
+      if (killInput === null) continue;
+      const kills = parseInt(killInput) || 0;
+
+      const defaultWin = kills * (perKill || 0);
+      const winInput = prompt(playerLabel + " ki Total Winning (₹) daalein:", r.winnings || defaultWin);
+      if (winInput === null) continue;
+      const winnings = parseInt(winInput) || 0;
+
+      await db.collection("registrations").doc(doc.id).update({
+        kills: kills,
+        winnings: winnings
+      });
+    }
+    alert("Match Results save ho gaye! Ab users 'Show Result' par dekh sakte hain. 🏆");
   } catch (err) {
     alert("Error: " + err.message);
   }
