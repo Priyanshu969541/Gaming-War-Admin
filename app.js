@@ -11,11 +11,14 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+const auth = firebase.auth();
 
-// Admin Password Check
-function checkAdminLogin() {
-  const pass = document.getElementById("admin-password").value.trim();
-  if (pass === "gamingwar@2026") {
+// Yahan apni exact Admin Email daalein jo Firebase Authentication mein banayi hai:
+const ADMIN_EMAIL = "YOUR_ADMIN_EMAIL@gmail.com";
+
+// Auto check: Agar Admin pehle se logged in hai toh dashboard khol do
+auth.onAuthStateChanged((user) => {
+  if (user && user.email === ADMIN_EMAIL) {
     document.getElementById("admin-login-section").style.display = "none";
     document.getElementById("admin-dashboard").style.display = "block";
     document.getElementById("btn-logout").style.display = "block";
@@ -25,15 +28,41 @@ function checkAdminLogin() {
     loadSettings();
     loadAdminGames();
   } else {
-    alert("Galat password! Sahi password daalein.");
+    document.getElementById("admin-dashboard").style.display = "none";
+    document.getElementById("admin-login-section").style.display = "block";
+    document.getElementById("btn-logout").style.display = "none";
   }
+});
+
+// Firebase Admin Email + Password Login
+function checkAdminLogin() {
+  const emailEl = document.getElementById("admin-email");
+  const email = emailEl ? emailEl.value.trim() : ADMIN_EMAIL;
+  const pass = document.getElementById("admin-password").value.trim();
+
+  if (!email || !pass) {
+    alert("Email aur Password dono daalein!");
+    return;
+  }
+
+  auth.signInWithEmailAndPassword(email, pass)
+    .then((cred) => {
+      if (cred.user.email !== ADMIN_EMAIL) {
+        alert("Access Denied: Yeh Admin account nahi hai!");
+        auth.signOut();
+      }
+    })
+    .catch((err) => {
+      alert("Login Error: " + err.message);
+    });
 }
 
 function adminLogout() {
-  document.getElementById("admin-dashboard").style.display = "none";
-  document.getElementById("admin-login-section").style.display = "block";
-  document.getElementById("btn-logout").style.display = "none";
-  document.getElementById("admin-password").value = "";
+  auth.signOut().then(() => {
+    document.getElementById("admin-password").value = "";
+    const emailEl = document.getElementById("admin-email");
+    if (emailEl) emailEl.value = "";
+  });
 }
 
 function switchTab(tabName, btn) {
