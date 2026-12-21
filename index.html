@@ -15,10 +15,11 @@
 
   <main class="container">
 
-    <!-- 1. Admin Login Box -->
+    <!-- 1. Admin Login Box (Firebase Auth) -->
     <section id="admin-login-section" class="card">
       <h2>Admin Login</h2>
-      <p class="muted">Admin Panel kholne ke liye password daalein.</p>
+      <p class="muted">Admin Panel kholne ke liye apni Firebase Admin Email aur Password daalein.</p>
+      <input type="email" id="admin-email" placeholder="📧 Admin Email" />
       <input type="password" id="admin-password" placeholder="🔒 Admin Password" />
       <button class="btn-primary" onclick="checkAdminLogin()">Unlock Panel ⚡</button>
     </section>
@@ -165,7 +166,8 @@
   </main>
 
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
