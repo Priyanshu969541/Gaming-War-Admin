@@ -13,12 +13,13 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 const auth = firebase.auth();
 
-// Yahan apni exact Admin Email daalein jo Firebase Authentication mein banayi hai:const ADMIN_EMAIL = "priyanshuyadav969541@gmail.com";
+// Admin Email
 const ADMIN_EMAIL = "priyanshuyadav969541@gmail.com";
+
 // Auto check: Agar Admin pehle se logged in hai toh dashboard khol do
 auth.onAuthStateChanged((user) => {
-  auth.onAuthStateChanged((user) => {
-    if (user && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+  if (user && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    document.getElementById("admin-login-section").style.display = "none";
     document.getElementById("admin-dashboard").style.display = "block";
     document.getElementById("btn-logout").style.display = "block";
     loadAdminTournaments();
@@ -46,8 +47,8 @@ function checkAdminLogin() {
 
   auth.signInWithEmailAndPassword(email, pass)
     .then((cred) => {
-      if (cred.user.email !== ADMIN_EMAIL) {
-        if (cred.user.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+      if (cred.user.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+        alert("Access Denied: Yeh Admin account nahi hai!");
         auth.signOut();
       }
     })
