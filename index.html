@@ -27,7 +27,7 @@
     <!-- 2. Admin Dashboard -->
     <section id="admin-dashboard" style="display:none;">
 
-      <!-- Navigation Tabs (Updated with Deposit & Withdrawal Buttons) -->
+      <!-- Navigation Tabs (Deposit & Withdrawal Buttons with Live Count) -->
       <div class="tabs" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;">
         <button class="tab-btn active" onclick="switchTab('tournaments', this)">🏆 Matches</button>
         <button class="tab-btn" onclick="switchTab('deposits', this); loadAdminDeposits('pending');">
@@ -218,7 +218,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 
   <script>
     // ==========================================
@@ -373,4 +373,88 @@
           const id = doc.id;
           const dateStr = d.createdAt && d.createdAt.toDate
             ? d.createdAt.toDate().toLocaleString("en-IN")
-            : "Just n
+            : "Just now";
+
+          html += `
+            <div style="background:#1a1333; border:1px solid #4c1d95; border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:6px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong style="font-size:16px; color:#fff;">${d.userName || "Player"}</strong>
+                <span style="font-size:18px; font-weight:bold; color:#f472b6;">₹${d.amount}</span>
+              </div>
+              <div style="font-size:13px; color:#cbd5e1;">📧 ${d.userEmail || d.userId}</div>
+              <div style="font-size:14px; color:#38bdf8;">UPI ID: <strong>${d.upiId}</strong></div>
+              <div style="font-size:12px; color:#94a3b8;">🕒 ${dateStr}</div>
+
+              ${filterStatus === "pending" ? `
+                <div style="display:flex; gap:10px; margin-top:10px;">
+                  <button onclick="approveWithdrawal('${id}', ${Number(d.amount)})"
+                    style="flex:1; background:#10b981; color:#fff; border:none; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer;">
+                    Mark Paid ✅
+                  </button>
+                  <button onclick="rejectWithdrawal('${id}', '${d.userId}', ${Number(d.amount)})"
+                    style="flex:1; background:#ef4444; color:#fff; border:none; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer;">
+                    Reject & Refund ↩️
+                  </button>
+                </div>
+              ` : `
+                <div style="margin-top:6px; font-size:13px; font-weight:bold; color:${filterStatus === 'approved' ? '#10b981' : '#ef4444'};">
+                  Status: ${filterStatus.toUpperCase()}
+                </div>
+              `}
+            </div>
+          `;
+        });
+
+        listEl.innerHTML = html;
+      } catch (err) {
+        listEl.innerHTML = `<p style="color:#ef4444;">Error loading withdrawals: ${err.message}</p>`;
+      }
+    }
+
+    async function approveWithdrawal(withdrawId, amount) {
+      if (!confirm(`Kya aapne ₹${amount} player ke UPI par bhej diye hain?`)) return;
+
+      try {
+        await db.collection("withdrawals").doc(withdrawId).update({
+          status: "approved",
+          approvedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        alert("Withdrawal Mark Paid ho gaya! ✅");
+        loadAdminWithdrawals("pending");
+      } catch (err) {
+        alert("Error approving withdrawal: " + err.message);
+      }
+    }
+
+    async function rejectWithdrawal(withdrawId, userId, amount) {
+      if (!confirm(`Reject karein aur ₹${amount} wapas player ke wallet mein refund karein?`)) return;
+
+      try {
+        const wRef = db.collection("withdrawals").doc(withdrawId);
+        const uRef = db.collection("users").doc(userId);
+
+        await db.runTransaction(async (transaction) => {
+          const wDoc = await transaction.get(wRef);
+          if (!wDoc.exists || wDoc.data().status !== "pending") {
+            throw new Error("Yeh request pehle hi process ho chuki hai!");
+          }
+          const uDoc = await transaction.get(uRef);
+          const currentBalance = uDoc.exists ? Number(uDoc.data().balance || 0) : 0;
+
+          transaction.set(uRef, { balance: currentBalance + Number(amount) }, { merge: true });
+          transaction.update(wRef, {
+            status: "rejected",
+            rejectedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        });
+
+        alert(`Withdrawal rejected aur ₹${amount} player ke wallet mein refund ho gaye! ↩️`);
+        loadAdminWithdrawals("pending");
+      } catch (err) {
+        alert("Error rejecting withdrawal: " + err.message);
+      }
+    }
+  </script>
+
+</body>
+</html>
