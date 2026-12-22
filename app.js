@@ -1,4 +1,4 @@
-// Firebase Config
+ // Firebase Config
 const firebaseConfig = {
   apiKey: "AIzaSyDmUU5RDEdIiL34Bnqa_tfxKnFb_7OT1Kc",
   authDomain: "priyanshu-638ae.firebaseapp.com",
@@ -27,6 +27,23 @@ auth.onAuthStateChanged((user) => {
     loadTransactions();
     loadSettings();
     loadAdminGames();
+
+    // Deposit & Withdrawal Requests Load karein
+    if (typeof loadAdminDeposits === "function") loadAdminDeposits("pending");
+    if (typeof loadAdminWithdrawals === "function") loadAdminWithdrawals("pending");
+
+    // Live Pending Count Badges
+    db.collection("deposits").where("status", "==", "pending")
+      .onSnapshot((snap) => {
+        const el = document.getElementById("pendingDepositCount");
+        if (el) el.textContent = snap.size;
+      }, () => {});
+
+    db.collection("withdrawals").where("status", "==", "pending")
+      .onSnapshot((snap) => {
+        const el = document.getElementById("pendingWithdrawCount");
+        if (el) el.textContent = snap.size;
+      }, () => {});
   } else {
     document.getElementById("admin-dashboard").style.display = "none";
     document.getElementById("admin-login-section").style.display = "block";
@@ -68,8 +85,9 @@ function adminLogout() {
 function switchTab(tabName, btn) {
   document.querySelectorAll(".tab-content").forEach(el => el.style.display = "none");
   document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
-  document.getElementById("tab-" + tabName).style.display = "block";
-  btn.classList.add("active");
+  const target = document.getElementById("tab-" + tabName);
+  if (target) target.style.display = "block";
+  if (btn) btn.classList.add("active");
 }
 
 // ==========================================
