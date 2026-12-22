@@ -274,10 +274,10 @@ async function approveDeposit(depositId, userId, amount) {
       const currentBalance = userDoc.exists ? Number(userDoc.data().wallet || userDoc.data().balance || 0) : 0;
       const newBalance = currentBalance + Number(amount);
 
-      transaction.update(userRef, {
-        wallet: newBalance
-      });
-
+transaction.set(userRef, {
+  balance: newBalance
+}, { merge: true });
+      
       transaction.update(depositRef, {
         status: "approved",
         approvedAt: firebase.firestore.FieldValue.serverTimestamp()
