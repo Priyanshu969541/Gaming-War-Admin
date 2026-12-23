@@ -147,8 +147,28 @@
           <button class="btn-primary" onclick="saveSetting('logoUrl', 'logo-url', 'Logo')">Save Logo 💾</button>
         </div>
 
+        <!-- YouTube Live Stream Link -->
         <div class="card">
-          <h3>🖼️ Home Banner Upload</h3>
+          <h3>▶️ YouTube Live Stream Link</h3>
+          <p class="muted">User App ke YouTube button par click karne se yeh link khulega.</p>
+          <input type="text" id="youtube-live-url" placeholder="https://youtube.com/live/..." />
+          <button class="btn-primary" onclick="saveSetting('youtubeLiveUrl', 'youtube-live-url', 'YouTube Live Link')">Save YouTube Link 💾</button>
+        </div>
+
+        <!-- Multiple Auto-Swipe Banners (Har 6 sec) -->
+        <div class="card">
+          <h3>🖼️ Auto-Swipe Banners (Har 6 sec)</h3>
+          <p class="muted">Jitne banners add karenge, sab 6 second mein badal-badal kar dikhenge.</p>
+          <input type="file" accept="image/*" onchange="previewImage(this, 'new-banner-url', 'new-banner-preview')" />
+          <input type="text" id="new-banner-url" placeholder="Ya Banner Image URL paste karein" />
+          <img id="new-banner-preview" src="" alt="Preview" style="display:none; width:100%; max-height:140px; object-fit:cover; border-radius:10px; margin:8px 0;" />
+          <input type="text" id="new-banner-link" placeholder="Click Link (Optional, jaise YouTube/Telegram link)" />
+          <button class="btn-primary" onclick="addNewBanner()">Add Banner ➕</button>
+          <div id="admin-banners-list" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>🖼️ Home Banner Upload (Single Fallback)</h3>
           <p class="muted">User App ke main banner ke liye photo chunein ya URL paste karein.</p>
           <input type="file" id="banner-file" accept="image/*" onchange="previewImage(this, 'banner-url', 'banner-preview')" />
           <input type="text" id="banner-url" placeholder="Ya Banner Image URL yahan paste karein" />
@@ -218,7 +238,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=15"></script>
 
   <script>
     // ==========================================
@@ -240,7 +260,7 @@
       }
     });
 
-    // ==========================================
+   // ==========================================
     // ADMIN: LOAD, APPROVE & REJECT DEPOSITS
     // ==========================================
     async function loadAdminDeposits(filterStatus = "pending") {
@@ -376,24 +396,23 @@
             : "Just now";
 
           html += `
-            <div style="background:#1a1333; border:1px solid #4c1d95; border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:6px;">
+            <div style="background:#1a1333; border:1px solid #831843; border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:6px;">
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:16px; color:#fff;">${d.userName || "Player"}</strong>
+                <strong style="font-size:16px; color:#fff;">${d.userEmail || d.userId}</strong>
                 <span style="font-size:18px; font-weight:bold; color:#f472b6;">₹${d.amount}</span>
               </div>
-              <div style="font-size:13px; color:#cbd5e1;">📧 ${d.userEmail || d.userId}</div>
-              <div style="font-size:14px; color:#38bdf8;">UPI ID: <strong>${d.upiId}</strong></div>
+              <div style="font-size:14px; color:#38bdf8;">📲 UPI ID: <strong>${d.upiId}</strong></div>
               <div style="font-size:12px; color:#94a3b8;">🕒 ${dateStr}</div>
 
               ${filterStatus === "pending" ? `
                 <div style="display:flex; gap:10px; margin-top:10px;">
                   <button onclick="approveWithdrawal('${id}', ${Number(d.amount)})"
                     style="flex:1; background:#10b981; color:#fff; border:none; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer;">
-                    Mark Paid ✅
+                    Paid & Approve ✅
                   </button>
                   <button onclick="rejectWithdrawal('${id}', '${d.userId}', ${Number(d.amount)})"
                     style="flex:1; background:#ef4444; color:#fff; border:none; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer;">
-                    Reject & Refund ↩️
+                    Reject & Refund ❌
                   </button>
                 </div>
               ` : `
@@ -412,14 +431,14 @@
     }
 
     async function approveWithdrawal(withdrawId, amount) {
-      if (!confirm(`Kya aapne ₹${amount} player ke UPI par bhej diye hain?`)) return;
+      if (!confirm(`Confirm karein: Kya aapne ₹${amount} user ki UPI ID par bhej diye hain?`)) return;
 
       try {
         await db.collection("withdrawals").doc(withdrawId).update({
           status: "approved",
           approvedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
-        alert("Withdrawal Mark Paid ho gaya! ✅");
+        alert(`₹${amount} withdrawal request APPROVED mark ho gayi! ✅`);
         loadAdminWithdrawals("pending");
       } catch (err) {
         alert("Error approving withdrawal: " + err.message);
@@ -427,34 +446,32 @@
     }
 
     async function rejectWithdrawal(withdrawId, userId, amount) {
-      if (!confirm(`Reject karein aur ₹${amount} wapas player ke wallet mein refund karein?`)) return;
+      if (!confirm(`Kya aap is request ko REJECT karke ₹${amount} user ke wallet mein refund karna chahte hain?`)) return;
 
       try {
-        const wRef = db.collection("withdrawals").doc(withdrawId);
-        const uRef = db.collection("users").doc(userId);
+        const withdrawRef = db.collection("withdrawals").doc(withdrawId);
+        const userRef = db.collection("users").doc(userId);
 
         await db.runTransaction(async (transaction) => {
-          const wDoc = await transaction.get(wRef);
-          if (!wDoc.exists || wDoc.data().status !== "pending") {
-            throw new Error("Yeh request pehle hi process ho chuki hai!");
-          }
-          const uDoc = await transaction.get(uRef);
-          const currentBalance = uDoc.exists ? Number(uDoc.data().balance || 0) : 0;
+          const wDoc = await transaction.get(withdrawRef);
+          if (!wDoc.exists) throw new Error("Withdrawal request nahi mili!");
+          if (wDoc.data().status !== "pending") throw new Error("Yeh request pehle hi process ho chuki hai!");
 
-          transaction.set(uRef, { balance: currentBalance + Number(amount) }, { merge: true });
-          transaction.update(wRef, {
+          const userDoc = await transaction.get(userRef);
+          const currentBalance = userDoc.exists ? Number(userDoc.data().balance || 0) : 0;
+          transaction.set(userRef, { balance: currentBalance + Number(amount) }, { merge: true });
+          transaction.update(withdrawRef, {
             status: "rejected",
             rejectedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
         });
 
-        alert(`Withdrawal rejected aur ₹${amount} player ke wallet mein refund ho gaye! ↩️`);
+        alert(`Withdrawal REJECT ho gayi aur ₹${amount} user ke wallet mein refund ho gaye! 🔄`);
         loadAdminWithdrawals("pending");
       } catch (err) {
         alert("Error rejecting withdrawal: " + err.message);
       }
     }
   </script>
-
 </body>
 </html>
