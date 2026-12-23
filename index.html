@@ -518,7 +518,52 @@
     + Create TDM Match
   </button>
 </div>
+<script>
+  // Game badalne par Maps automatically change honge
+  function updateTDMMaps() {
+    const game = document.getElementById('tdm-game').value;
+    const mapSelect = document.getElementById('tdm-map');
+    const maps = game === 'BGMI'
+      ? ['Warehouse', 'Ruins', 'Hangar', 'Town']
+      : ['Bermuda (CS)', 'Purgatory (CS)', 'Kalahari (CS)', 'Lone Wolf'];
 
-  </script>
+    mapSelect.innerHTML = maps.map(m => `<option value="${m}">${m}</option>`).join('');
+  }
+
+  // Winning Prize ka barabar split preview dikhayega
+  function showSplitPreview() {
+    const format = Number(document.getElementById('tdm-format').value);
+    const prize = Number(document.getElementById('tdm-prize').value) || 0;
+    const perPlayer = prize / format;
+    document.getElementById('split-preview').innerText =
+      `Har jeetne wale player ko barabar milega: ₹${perPlayer}`;
+  }
+
+  // Match data banakar save karne ka function
+  function createTDMMatch() {
+    const game = document.getElementById('tdm-game').value;
+    const format = Number(document.getElementById('tdm-format').value);
+    const prize = Number(document.getElementById('tdm-prize').value) || 0;
+
+    const matchData = {
+      type: 'TDM',
+      game: game,
+      format: `${format}v${format}`,
+      teamSize: format,
+      map: document.getElementById('tdm-map').value,
+      entryFee: Number(document.getElementById('tdm-entry').value) || 0,
+      prizePool: prize,
+      perPlayerPrize: prize / format,
+      time: document.getElementById('tdm-time').value,
+      roomId: document.getElementById('tdm-room-id').value,
+      roomPass: document.getElementById('tdm-room-pass').value,
+      status: 'upcoming'
+    };
+
+    console.log('TDM Match Ready to Save:', matchData);
+    alert(`${game} ${matchData.format} TDM Match created! Per winner: ₹${matchData.perPlayerPrize}`);
+  }
+</script>
+  
 </body>
 </html>
