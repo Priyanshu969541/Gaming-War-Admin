@@ -245,24 +245,69 @@ async function setMatchResults(tournamentId, perKill) {
       return;
     }
 
+    let creditedCount = 0;
+
     for (const doc of snap.docs) {
       const r = doc.data();
-      const playerLabel = r.gameId || r.email || "Player";
-      const killInput = prompt(playerLabel + " ke kitne KILLS hue? (Cancel to skip)", r.kills || 0);
+      const playerLabel = (r.gameName || r.gameId || r.email || "Player");
+      const alreadyCredited = r.credited === true;
+
+      const killInput = prompt(
+        `${playerLabel} (ID: ${r.gameId || "N/A"}) ke kitne KILLS hue?` +
+        (alreadyCredited ? "\n[Note: Winning pehle hi credit ho chuki hai!]" : "") +
+        "\n(Cancel to skip)",
+        r.kills || 0
+      );
       if (killInput === null) continue;
-      const kills = parseInt(killInput) || 0;
+      const kills = parseInt(killInput, 10) || 0;
 
       const defaultWin = kills * (perKill || 0);
-      const winInput = prompt(playerLabel + " ki Total Winning (₹) daalein:", r.winnings || defaultWin);
+      const winInput = prompt(
+        `${playerLabel} ki Total Winning (₹) daalein:`,
+        r.winnings || defaultWin
+      );
       if (winInput === null) continue;
-      const winnings = parseInt(winInput) || 0;
+      const winnings = parseInt(winInput, 10) || 0;
 
-      await db.collection("registrations").doc(doc.id).update({
-        kills: kills,
-        winnings: winnings
-      });
+      const regRef = db.collection("registrations").doc(doc.id);
+
+      // Agar pehle credit nahi hua hai aur winnings > 0 hai, toh Auto Credit karein
+      if (!alreadyCredited && winnings > 0 && r.userId) {
+        const userRef = db.collection("users").doc(r.userId);
+
+        await db.runTransaction(async (transaction) => {
+          const userDoc = await transaction.get(userRef);
+          const currentBal = userDoc.exists ? Number(userDoc.data().balance || 0) : 0;
+
+          transaction.set(userRef, { balance: currentBal + winnings }, { merge: true });
+          transaction.update(regRef, {
+            kills: kills,
+            winnings: winnings,
+            credited: true,
+            creditedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        });
+
+        // Transaction history mein add karein
+        await db.collection("transactions").add({
+          userId: r.userId,
+          type: "credit",
+          amount: winnings,
+          note: `Match Winning: ${r.title || "Tournament"} (${kills} Kills)`,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        creditedCount++;
+      } else {
+        // Sirf kills & winnings update karein (double credit se bachne ke liye)
+        await regRef.update({
+          kills: kills,
+          winnings: winnings
+        });
+      }
     }
-    alert("Match Results save ho gaye! Ab users 'Show Result' par dekh sakte hain. 🏆");
+
+    alert(`Match Results save ho gaye! 🏆\n${creditedCount} player(s) ke wallet mein winning automatically credit ho gayi.`);
   } catch (err) {
     alert("Error: " + err.message);
   }
