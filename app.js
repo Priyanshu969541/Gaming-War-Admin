@@ -213,7 +213,10 @@ async function viewJoinedPlayers(tournamentId) {
     let i = 1;
     snap.forEach((doc) => {
       const r = doc.data();
-      text += i + ". ID: " + (r.gameId || "N/A") + " (" + (r.email || "") + ")\n";
+      text += i + ". " + (r.gameName || "No Name") +
+              " | ID: " + (r.gameId || "N/A") +
+              " | Lvl: " + (r.idLevel || "-") +
+              " (" + (r.email || "") + ")\n";
       i++;
     });
     alert(text);
@@ -221,6 +224,7 @@ async function viewJoinedPlayers(tournamentId) {
     alert("Error: " + err.message);
   }
 }
+
 
 async function endTournament(id, currentStatus) {
   const newStatus = currentStatus === "ended" ? "upcoming" : "ended";
