@@ -604,7 +604,7 @@
     }
 
     // ==========================================
-    // ADMIN: LIVE TOURNAMENTS (ENDED CHHUPAYEIN) + END MATCH BUTTON
+    // ADMIN: LIVE TOURNAMENTS (ALL BUTTONS + END MATCH)
     // ==========================================
     function loadAdminTournamentsWithEndBtn() {
       const listEl = document.getElementById("admin-tournaments-list");
@@ -632,6 +632,8 @@
             const fee = t.entryFee ?? t.fee ?? 0;
             const prize = t.prizePool ?? t.prize ?? 0;
             const matchTime = t.time || t.dateTime || "Soon";
+            const roomId = t.roomId || "";
+            const roomPass = t.roomPassword || t.roomPass || "";
 
             html += `
               <div style="background:#1a1333; border:1px solid #4c1d95; border-radius:10px; padding:14px; margin-bottom:10px;">
@@ -645,10 +647,24 @@
                 <p style="font-size:12px; color:#94a3b8; margin:0 0 10px;">
                   ⏰ ${matchTime} · 👥 ${joined}/${maxSlots} Joined
                 </p>
-                <button type="button" onclick="endTournament('${id}', '${safeTitle}')"
-                  style="width:100%; background:#ef4444; color:#fff; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer;">
-                  End Match 🏁
-                </button>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                  <button type="button" onclick="editRoomDetails('${id}', '${roomId}', '${roomPass}')"
+                    style="flex:1; min-width:110px; background:#7c3aed; color:#fff; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer;">
+                    🔑 Room ID
+                  </button>
+                  <button type="button" onclick="viewJoinedPlayers('${id}', '${safeTitle}')"
+                    style="flex:1; min-width:110px; background:#2563eb; color:#fff; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer;">
+                    👥 Players (${joined})
+                  </button>
+                  <button type="button" onclick="endTournament('${id}', '${safeTitle}')"
+                    style="flex:1; min-width:110px; background:#f59e0b; color:#000; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer;">
+                    End Match 🏁
+                  </button>
+                  <button type="button" onclick="deleteTournament('${id}', '${safeTitle}')"
+                    style="flex:1; min-width:110px; background:#ef4444; color:#fff; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer;">
+                    🗑️ Delete
+                  </button>
+                </div>
               </div>
             `;
           });
@@ -659,20 +675,55 @@
         });
     }
 
-    async function endTournament(tournamentId, title) {
-      if (!confirm(`Kya aap "${title}" ko END karna chahte hain?\n\nYeh match Live se hatkar Ended tab mein 6 ghante ke liye chala jayega.`)) return;
+    // Room ID & Password update karne ka button
+    async function editRoomDetails(id, oldRoomId, oldRoomPass) {
+      const roomId = prompt("Naya Room ID daalein:", oldRoomId || "");
+      if (roomId === null) return;
+      const roomPass = prompt("Naya Room Password daalein:", oldRoomPass || "");
+      if (roomPass === null) return;
       try {
-        await db.collection("tournaments").doc(tournamentId).update({
-          status: "ended",
-          endedAt: firebase.firestore.FieldValue.serverTimestamp()
+        await db.collection("tournaments").doc(id).update({
+          roomId: roomId.trim(),
+          roomPass: roomPass.trim(),
+          roomPassword: roomPass.trim()
         });
-        alert(`"${title}" END ho gaya! 🏁\nAb yeh Ended tab mein 6 ghante tak dikhega.`);
-        loadAdminEndedTournaments();
+        alert("Room ID & Password update ho gaye! ✅");
       } catch (err) {
-        alert("Error ending match: " + err.message);
+        alert("Error: " + err.message);
       }
     }
 
+    // Joined Players dekhne ka button
+    async function viewJoinedPlayers(id, title) {
+      try {
+        const snap = await db.collection("registrations").where("tournamentId", "==", id).get();
+        if (snap.empty) {
+          alert(`"${title}" mein abhi koi player join nahi hua hai.`);
+          return;
+        }
+        let msg = `👥 ${title} (${snap.size} Players):\n\n`;
+        let i = 1;
+        snap.forEach((doc) => {
+          const p = doc.data();
+          msg += `${i++}. ${p.gameName || "-"} | ID: ${p.gameId || "-"} | Lvl: ${p.idLevel || "-"}\n`;
+        });
+        alert(msg);
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    }
+
+    // Tournament Delete karne ka button
+    async function deleteTournament(id, title) {
+      if (!confirm(`Kya aap "${title}" ko hamesha ke liye DELETE karna chahte hain?`)) return;
+      try {
+        await db.collection("tournaments").doc(id).delete();
+        alert(`"${title}" delete ho gaya! 🗑️`);
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    }
+    
     // ==========================================
     // ADMIN: ENDED TAB (6 GHANTE BAAD AUTO-DELETE FROM FIRESTORE)
     // ==========================================
