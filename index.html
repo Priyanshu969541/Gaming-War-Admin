@@ -368,7 +368,7 @@
       }
     }
 
-    // ==========================================
+        // ==========================================
     // ADMIN: LOAD, APPROVE & REJECT WITHDRAWALS
     // ==========================================
     async function loadAdminWithdrawals(filterStatus = "pending") {
@@ -472,98 +472,99 @@
         alert("Error rejecting withdrawal: " + err.message);
       }
     }
+  </script>
 
-    <!-- ===== TDM TOURNAMENT CREATE SECTION ===== -->
-<div id="tdm-admin-box" style="background:#140e24;padding:18px;border-radius:12px;color:#fff;border:1px solid #9333EA;margin-top:20px;font-family:sans-serif;">
-  <h3 style="margin-top:0;color:#c084fc;">🎮 Create TDM Tournament (BGMI / Free Fire)</h3>
+  <!-- ===== TDM TOURNAMENT CREATE SECTION ===== -->
+  <div id="tdm-admin-box" style="background:#140e24;padding:18px;border-radius:12px;color:#fff;border:1px solid #9333EA;margin-top:20px;font-family:sans-serif;">
+    <h3 style="margin-top:0;color:#c084fc;">🎮 Create TDM Tournament (BGMI / Free Fire)</h3>
 
-  <label>Game Select Karein:</label>
-  <select id="tdm-game" onchange="updateTDMMaps()" style="width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;">
-    <option value="BGMI">BGMI (Battlegrounds Mobile India)</option>
-    <option value="Free Fire">Free Fire (Clash Squad / Custom)</option>
-  </select>
+    <label>Game Select Karein:</label>
+    <select id="tdm-game" onchange="updateTDMMaps()" style="width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;">
+      <option value="BGMI">BGMI (Battlegrounds Mobile India)</option>
+      <option value="Free Fire">Free Fire (Clash Squad / Custom)</option>
+    </select>
 
-  <label>Match Format:</label>
-  <select id="tdm-format" style="width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;">
-    <option value="1">1v1 TDM</option>
-    <option value="2">2v2 TDM</option>
-    <option value="4" selected>4v4 TDM</option>
-  </select>
+    <label>Match Format:</label>
+    <select id="tdm-format" onchange="showSplitPreview()" style="width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;">
+      <option value="1">1v1 TDM</option>
+      <option value="2">2v2 TDM</option>
+      <option value="4" selected>4v4 TDM</option>
+    </select>
 
-  <label>Map:</label>
-  <select id="tdm-map" style="width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;">
-    <option value="Warehouse">Warehouse</option>
-    <option value="Ruins">Ruins</option>
-    <option value="Hangar">Hangar</option>
-    <option value="Town">Town</option>
-  </select>
+    <label>Map:</label>
+    <select id="tdm-map" style="width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;">
+      <option value="Warehouse">Warehouse</option>
+      <option value="Ruins">Ruins</option>
+      <option value="Hangar">Hangar</option>
+      <option value="Town">Town</option>
+    </select>
 
-  <label>Entry Fee (₹ per player, 0 = FREE):</label>
-  <input type="number" id="tdm-entry" value="0" placeholder="e.g. 20" style="width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;">
+    <label>Entry Fee (₹ per player, 0 = FREE):</label>
+    <input type="number" id="tdm-entry" value="0" placeholder="e.g. 20" style="width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;">
 
-  <label>Total Winning Prize Pool (₹):</label>
-  <input type="number" id="tdm-prize" placeholder="e.g. 400" oninput="showSplitPreview()" style="width:100%;padding:8px;margin:6px 0 6px;border-radius:6px;">
-  <p id="split-preview" style="font-size:13px;color:#4ade80;margin:0 0 12px;">Har jeetne wale player ko: ₹0</p>
+    <label>Total Winning Prize Pool (₹):</label>
+    <input type="number" id="tdm-prize" placeholder="e.g. 400" oninput="showSplitPreview()" style="width:100%;padding:8px;margin:6px 0 6px;border-radius:6px;">
+    <p id="split-preview" style="font-size:13px;color:#4ade80;margin:0 0 12px;">Har jeetne wale player ko barabar milega: ₹0</p>
 
-  <label>Match Date & Time:</label>
-  <input type="datetime-local" id="tdm-time" style="width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;">
+    <label>Match Date & Time:</label>
+    <input type="datetime-local" id="tdm-time" style="width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;">
 
-  <label>Room ID (baad mein bhi update kar sakte hain):</label>
-  <input type="text" id="tdm-room-id" placeholder="Room ID" style="width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;">
+    <label>Room ID (baad mein bhi update kar sakte hain):</label>
+    <input type="text" id="tdm-room-id" placeholder="Room ID" style="width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;">
 
-  <label>Room Password:</label>
-  <input type="text" id="tdm-room-pass" placeholder="Password" style="width:100%;padding:8px;margin:6px 0 14px;border-radius:6px;">
+    <label>Room Password:</label>
+    <input type="text" id="tdm-room-pass" placeholder="Password" style="width:100%;padding:8px;margin:6px 0 14px;border-radius:6px;">
 
-  <button type="button" onclick="createTDMMatch()" style="width:100%;background:#9333EA;color:#fff;padding:12px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">
-    + Create TDM Match
-  </button>
-</div>
-<script>
-  // Game badalne par Maps automatically change honge
-  function updateTDMMaps() {
-    const game = document.getElementById('tdm-game').value;
-    const mapSelect = document.getElementById('tdm-map');
-    const maps = game === 'BGMI'
-      ? ['Warehouse', 'Ruins', 'Hangar', 'Town']
-      : ['Bermuda (CS)', 'Purgatory (CS)', 'Kalahari (CS)', 'Lone Wolf'];
+    <button type="button" onclick="createTDMMatch()" style="width:100%;background:#9333EA;color:#fff;padding:12px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">
+      + Create TDM Match
+    </button>
+  </div>
 
-    mapSelect.innerHTML = maps.map(m => `<option value="${m}">${m}</option>`).join('');
-  }
+  <script>
+    // Game badalne par Maps automatically change honge
+    function updateTDMMaps() {
+      const game = document.getElementById('tdm-game').value;
+      const mapSelect = document.getElementById('tdm-map');
+      const maps = game === 'BGMI'
+        ? ['Warehouse', 'Ruins', 'Hangar', 'Town']
+        : ['Bermuda (CS)', 'Purgatory (CS)', 'Kalahari (CS)', 'Lone Wolf'];
 
-  // Winning Prize ka barabar split preview dikhayega
-  function showSplitPreview() {
-    const format = Number(document.getElementById('tdm-format').value);
-    const prize = Number(document.getElementById('tdm-prize').value) || 0;
-    const perPlayer = prize / format;
-    document.getElementById('split-preview').innerText =
-      `Har jeetne wale player ko barabar milega: ₹${perPlayer}`;
-  }
+      mapSelect.innerHTML = maps.map(m => `<option value="${m}">${m}</option>`).join('');
+    }
 
-  // Match data banakar save karne ka function
-  function createTDMMatch() {
-    const game = document.getElementById('tdm-game').value;
-    const format = Number(document.getElementById('tdm-format').value);
-    const prize = Number(document.getElementById('tdm-prize').value) || 0;
+    // Winning Prize ka barabar split preview dikhayega
+    function showSplitPreview() {
+      const format = Number(document.getElementById('tdm-format').value);
+      const prize = Number(document.getElementById('tdm-prize').value) || 0;
+      const perPlayer = prize / format;
+      document.getElementById('split-preview').innerText =
+        `Har jeetne wale player ko barabar milega: ₹${perPlayer}`;
+    }
 
-    const matchData = {
-      type: 'TDM',
-      game: game,
-      format: `${format}v${format}`,
-      teamSize: format,
-      map: document.getElementById('tdm-map').value,
-      entryFee: Number(document.getElementById('tdm-entry').value) || 0,
-      prizePool: prize,
-      perPlayerPrize: prize / format,
-      time: document.getElementById('tdm-time').value,
-      roomId: document.getElementById('tdm-room-id').value,
-      roomPass: document.getElementById('tdm-room-pass').value,
-      status: 'upcoming'
-    };
+    // Match data banakar save karne ka function
+    function createTDMMatch() {
+      const game = document.getElementById('tdm-game').value;
+      const format = Number(document.getElementById('tdm-format').value);
+      const prize = Number(document.getElementById('tdm-prize').value) || 0;
 
-    console.log('TDM Match Ready to Save:', matchData);
-    alert(`${game} ${matchData.format} TDM Match created! Per winner: ₹${matchData.perPlayerPrize}`);
-  }
-</script>
-  
+      const matchData = {
+        type: 'TDM',
+        game: game,
+        format: `${format}v${format}`,
+        teamSize: format,
+        map: document.getElementById('tdm-map').value,
+        entryFee: Number(document.getElementById('tdm-entry').value) || 0,
+        prizePool: prize,
+        perPlayerPrize: prize / format,
+        time: document.getElementById('tdm-time').value,
+        roomId: document.getElementById('tdm-room-id').value,
+        roomPass: document.getElementById('tdm-room-pass').value,
+        status: 'upcoming'
+      };
+
+      console.log('TDM Match Ready to Save:', matchData);
+      alert(`${game} ${matchData.format} TDM Match created! Per winner: ₹${matchData.perPlayerPrize}`);
+    }
+  </script>
 </body>
 </html>
