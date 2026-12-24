@@ -368,7 +368,7 @@
       }
     }
 
-        // ==========================================
+    // ==========================================
     // ADMIN: LOAD, APPROVE & REJECT WITHDRAWALS
     // ==========================================
     async function loadAdminWithdrawals(filterStatus = "pending") {
@@ -541,29 +541,42 @@
         `Har jeetne wale player ko barabar milega: ₹${perPlayer}`;
     }
 
-    // Match data banakar save karne ka function
-    function createTDMMatch() {
+    // Match data banakar Firebase Firestore mein publish karne ka function
+    async function createTDMMatch() {
       const game = document.getElementById('tdm-game').value;
       const format = Number(document.getElementById('tdm-format').value);
       const prize = Number(document.getElementById('tdm-prize').value) || 0;
+      const entryFee = Number(document.getElementById('tdm-entry').value) || 0;
+      const map = document.getElementById('tdm-map').value;
+      const time = document.getElementById('tdm-time').value;
+      const roomId = document.getElementById('tdm-room-id').value.trim();
+      const roomPass = document.getElementById('tdm-room-pass').value.trim();
 
       const matchData = {
+        title: `${game} ${format}v${format} TDM (${map})`,
         type: 'TDM',
         game: game,
         format: `${format}v${format}`,
         teamSize: format,
-        map: document.getElementById('tdm-map').value,
-        entryFee: Number(document.getElementById('tdm-entry').value) || 0,
+        map: map,
+        entryFee: entryFee,
         prizePool: prize,
         perPlayerPrize: prize / format,
-        time: document.getElementById('tdm-time').value,
-        roomId: document.getElementById('tdm-room-id').value,
-        roomPass: document.getElementById('tdm-room-pass').value,
-        status: 'upcoming'
+        maxSlots: format * 2,
+        joinedCount: 0,
+        dateTime: time,
+        roomId: roomId,
+        roomPass: roomPass,
+        status: 'upcoming',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
-      console.log('TDM Match Ready to Save:', matchData);
-      alert(`${game} ${matchData.format} TDM Match created! Per winner: ₹${matchData.perPlayerPrize}`);
+      try {
+        await db.collection("tournaments").add(matchData);
+        alert(`${game} ${format}v${format} TDM Match publish ho gaya! ✅ Per winner: ₹${matchData.perPlayerPrize}`);
+      } catch (err) {
+        alert("Error publishing TDM match: " + err.message);
+      }
     }
   </script>
 </body>
