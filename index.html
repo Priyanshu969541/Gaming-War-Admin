@@ -664,6 +664,11 @@
                     style="flex:1; min-width:110px; background:#ef4444; color:#fff; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer;">
                     🗑️ Delete
                   </button>
+                                    <button type="button" onclick="updateMatchResults('${id}', '${safeTitle}')"
+                    style="width:100%; background:#10b981; color:#fff; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:4px;">
+                    🏆 Result / Pay Winners
+                  </button>
+                  
                 </div>
               </div>
             `;
@@ -788,6 +793,67 @@
           listEl.innerHTML = `<p style="color:#ef4444;">Error: ${err.message}</p>`;
         });
     }
+        // ==========================================
+    // ADMIN: RESULT UPDATE & WINNER WALLET CREDIT
+    // ==========================================
+    async function updateMatchResults(tournamentId, title) {
+      try {
+        const snap = await db.collection("registrations").where("tournamentId", "==", tournamentId).get();
+        if (snap.empty) {
+          alert(`"${title}" mein abhi koi player join nahi hua hai.`);
+          return;
+        }
+
+        for (const doc of snap.docs) {
+          const r = doc.data();
+          const alreadyPaid = r.credited ? " (Already Paid ✅)" : "";
+          const killsInput = prompt(
+            `🏆 ${title}\nPlayer: ${r.gameName || "-"} (ID: ${r.gameId || "-"})${alreadyPaid}\n\nTotal Kills daalein (Cancel = Skip):`,
+            r.kills || 0
+          );
+          if (killsInput === null) continue;
+
+          const winInput = prompt(
+            `Player: ${r.gameName || "-"}\nTotal Winning Amount (₹) daalein:`,
+            r.winnings || 0
+          );
+          if (winInput === null) continue;
+
+          const kills = Number(killsInput) || 0;
+          const winnings = Number(winInput) || 0;
+
+          await db.collection("registrations").doc(doc.id).update({
+            kills: kills,
+            winnings: winnings
+          });
+
+          if (winnings > 0 && !r.credited) {
+            const payNow = confirm(`Kya ${r.gameName || "player"} ke wallet mein ₹${winnings} abhi credit karein?`);
+            if (payNow) {
+              const userRef = db.collection("users").doc(r.userId);
+              await db.runTransaction(async (transaction) => {
+                const userDoc = await transaction.get(userRef);
+                const bal = userDoc.exists ? Number(userDoc.data().balance || 0) : 0;
+                transaction.set(userRef, { balance: bal + winnings }, { merge: true });
+                transaction.update(db.collection("registrations").doc(doc.id), { credited: true });
+              });
+
+              await db.collection("transactions").add({
+                userId: r.userId,
+                type: "credit",
+                amount: winnings,
+                note: `Match Winning: ${title} (${kills} Kills)`,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+              });
+            }
+          }
+        }
+        alert(`"${title}" ke results save ho gaye! 🏆`);
+      } catch (err) {
+        alert("Result update error: " + err.message);
+      }
+              }
+    
   </script>
 </body>
 </html>
