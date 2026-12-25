@@ -257,7 +257,22 @@
     </section>
 
   </main>
+<!-- Fast Bulk Result Modal (Saare Players Ek Saath) -->
+<div id="bulk-result-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; padding:14px; overflow-y:auto;">
+  <div style="background:#140e24; border:1px solid #7c3aed; border-radius:12px; max-width:540px; margin:20px auto; padding:16px; color:#fff;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 id="bulk-res-title" style="margin:0; color:#34d399;">Match Result</h3>
+      <button type="button" onclick="closeBulkResultModal()" style="background:#ef4444; color:#fff; border:none; border-radius:6px; padding:4px 10px; font-weight:bold; cursor:pointer;">✕</button>
+    </div>
 
+    <div id="bulk-res-rows" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"></div>
+
+    <button type="button" id="bulk-save-btn" onclick="saveBulkMatchResults()" style="width:100%; background:#10b981; color:#fff; border:none; padding:12px; border-radius:8px; font-weight:bold; font-size:15px; cursor:pointer;">
+      SAVE &amp; PAY ALL WINNERS ✅
+    </button>
+  </div>
+</div>
+  
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
