@@ -870,9 +870,17 @@
         });
     }
 
+        // ==========================================
+    // ADMIN: FAST BULK RESULT UPDATE & AUTO PAYOUT
     // ==========================================
-    // ADMIN: RESULT UPDATE, PUBLIC RESULTS & WINNER WALLET CREDIT
-    // ==========================================
+    let activeBulkTournamentId = null;
+    let activeBulkTitle = "";
+    let activeBulkDocs = [];
+
+    function closeBulkResultModal() {
+      document.getElementById("bulk-result-modal").style.display = "none";
+    }
+
     async function updateMatchResults(tournamentId, title) {
       try {
         const snap = await db.collection("registrations").where("tournamentId", "==", tournamentId).get();
@@ -881,76 +889,97 @@
           return;
         }
 
+        activeBulkTournamentId = tournamentId;
+        activeBulkTitle = title;
+        activeBulkDocs = snap.docs;
+
+        document.getElementById("bulk-res-title").innerText = `🏆 ${title}`;
+        const rowsEl = document.getElementById("bulk-res-rows");
+
+        rowsEl.innerHTML = snap.docs.map((doc, idx) => {
+          const r = doc.data();
+          const paidBadge = r.credited ? `<span style="color:#34d399; font-size:11px;">(Paid ✔)</span>` : "";
+          return `
+            <div style="background:#1a1333; border:1px solid #3b2d6b; border-radius:8px; padding:10px; display:grid; grid-template-columns:1.4fr 0.8fr 1fr; gap:8px; align-items:center;">
+              <div>
+                <div style="font-weight:bold; font-size:13px;">${idx + 1}. ${r.gameName || "Player"} ${paidBadge}</div>
+                <div style="font-size:11px; color:#94a3b8;">Lvl: ${r.idLevel || "-"}</div>
+              </div>
+              <div>
+                <label style="font-size:10px; color:#38bdf8;">Kills</label>
+                <input type="number" id="br-kills-${idx}" value="${r.kills || 0}" min="0" style="width:100%; padding:6px; border-radius:6px; margin:2px 0 0;" />
+              </div>
+              <div>
+                <label style="font-size:10px; color:#34d399;">Win (₹)</label>
+                <input type="number" id="br-win-${idx}" value="${r.winnings || 0}" min="0" style="width:100%; padding:6px; border-radius:6px; margin:2px 0 0;" />
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        document.getElementById("bulk-result-modal").style.display = "block";
+      } catch (err) {
+        alert("Error loading players: " + err.message);
+      }
+    }
+
+    async function saveBulkMatchResults() {
+      const btn = document.getElementById("bulk-save-btn");
+      btn.disabled = true;
+      btn.innerText = "Saving & Paying...";
+
+      try {
         const resultsArray = [];
 
-        for (const doc of snap.docs) {
+        for (let i = 0; i < activeBulkDocs.length; i++) {
+          const doc = activeBulkDocs[i];
           const r = doc.data();
-          const alreadyPaid = r.credited ? " (Already Paid ✅)" : "";
-          const killsInput = prompt(
-            `🏆 ${title}\nPlayer: ${r.gameName || "-"}${alreadyPaid}\n\nTotal Kills daalein (Cancel = Skip):`,
-            r.kills || 0
-          );
-          if (killsInput === null) continue;
+          const kills = Number(document.getElementById(`br-kills-${i}`).value) || 0;
+          const winnings = Number(document.getElementById(`br-win-${i}`).value) || 0;
 
-          const winInput = prompt(
-            `Player: ${r.gameName || "-"}\nTotal Winning Amount (₹) daalein:`,
-            r.winnings || 0
-          );
-          if (winInput === null) continue;
-
-          const kills = Number(killsInput) || 0;
-          const winnings = Number(winInput) || 0;
-
-          await db.collection("registrations").doc(doc.id).update({
-            kills: kills,
-            winnings: winnings
-          });
+          await db.collection("registrations").doc(doc.id).update({ kills, winnings });
 
           resultsArray.push({
             name: r.gameName || "Player",
-            kills: kills,
+            kills,
             winning: winnings
           });
 
           if (winnings > 0 && !r.credited) {
-            const payNow = confirm(`Kya ${r.gameName || "player"} ke wallet mein ₹${winnings} abhi credit karein?`);
-            if (payNow) {
-              const userRef = db.collection("users").doc(r.userId);
-              await db.runTransaction(async (transaction) => {
-                const userDoc = await transaction.get(userRef);
-                const u = userDoc.exists ? userDoc.data() : {};
-                const bal = Number(u.balance || 0);
-                const winBal = Number(u.winningBalance || 0);
-                const totalWin = Number(u.totalWinnings || 0);
+            const userRef = db.collection("users").doc(r.userId);
+            await db.runTransaction(async (tx) => {
+              const userDoc = await tx.get(userRef);
+              const u = userDoc.exists ? userDoc.data() : {};
+              tx.set(userRef, {
+                balance: Number(u.balance || 0) + winnings,
+                winningBalance: Number(u.winningBalance || 0) + winnings,
+                totalWinnings: Number(u.totalWinnings || 0) + winnings
+              }, { merge: true });
+              tx.update(db.collection("registrations").doc(doc.id), { credited: true });
+            });
 
-                transaction.set(userRef, {
-                  balance: bal + winnings,
-                  winningBalance: winBal + winnings,
-                  totalWinnings: totalWin + winnings
-                }, { merge: true });
-                transaction.update(db.collection("registrations").doc(doc.id), { credited: true });
-              });
-
-              await db.collection("transactions").add({
-                userId: r.userId,
-                type: "credit",
-                amount: winnings,
-                note: `Match Winning: ${title} (${kills} Kills)`,
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
-              });
-            }
+            await db.collection("transactions").add({
+              userId: r.userId,
+              type: "credit",
+              amount: winnings,
+              note: `Match Winning: ${activeBulkTitle} (${kills} Kills)`,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
           }
         }
 
-        // Public Match Result ke liye sorted results array save karein
         resultsArray.sort((a, b) => (b.winning - a.winning) || (b.kills - a.kills));
-        await db.collection("tournaments").doc(tournamentId).update({
+        await db.collection("tournaments").doc(activeBulkTournamentId).update({
           results: resultsArray
         });
 
-        alert(`"${title}" ke results save ho gaye! 🏆`);
+        closeBulkResultModal();
+        alert(`"${activeBulkTitle}" ke saare results save aur winners ko payment ho gayi! 🏆`);
       } catch (err) {
-        alert("Result update error: " + err.message);
+        alert("Error saving results: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "SAVE & PAY ALL WINNERS ✅";
       }
     }
   </script>
